@@ -214,6 +214,9 @@ void loop() {
   // 1. Atención de peticiones Web, DNS y API REST
   WebPortal::handleClient();
 
+  // 2. Ejecución no bloqueante del emisor de radiofrecuencia nRF24L01+
+  NrfManager::update();
+
   // 2. Control visual del LED según el modo de operación
   if (WebPortal::getIsApMode()) {
     // En modo AP de configuración: Parpadeo suave (500ms ON / 500ms OFF)

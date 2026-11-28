@@ -57,7 +57,7 @@ public:
     isRadioTransmitting = false;
     startTime = 0;
     targetChannel = 37;
-    attackMode = "Lab Beacon (Min: -12dBm)";
+    attackMode = "Lab Beacon (Max: +9dBm)";
     simulatedPacketsCount = 0;
     Serial.println(
         "[LabBeacon] Módulo Bluetooth de Laboratorio inicializado en reposo.");
@@ -69,7 +69,7 @@ public:
    * @param mode Perfil de potencia o modo de operación de la baliza
    */
   static bool start(int channel = 37,
-                    const String &mode = "Lab Beacon (Min: -12dBm)") {
+                    const String &mode = "Lab Beacon (Max: +9dBm)") {
     // Si ya estaba transmitiendo, detener previamente para reconfigurar
     // limpiamente
     if (isRadioTransmitting) {
@@ -82,13 +82,10 @@ public:
     // Determinar la potencia de transmisión de hardware según el perfil
     // seleccionado
     esp_power_level_t powerLevel =
-        ESP_PWR_LVL_N12; // -12 dBm por defecto (campo cercano seguro)
-    if (mode.indexOf("Low") != -1 || mode.indexOf("-6") != -1) {
-      powerLevel = ESP_PWR_LVL_N6; // -6 dBm (~1.5 metros)
-    } else if (mode.indexOf("Mid") != -1 || mode.indexOf("0dBm") != -1) {
-      powerLevel = ESP_PWR_LVL_N0; // 0 dBm (~3-4 metros)
-    } else if (mode.indexOf("Max") != -1 || mode.indexOf("+3") != -1) {
-      powerLevel = ESP_PWR_LVL_P3; // +3 dBm (rango estándar de habitación)
+        ESP_PWR_LVL_P9; // +9 dBm por defecto (campo cercano seguro)
+
+    if (mode.indexOf("Min") != -1 || mode.indexOf("-6") != -1) {
+      powerLevel = ESP_PWR_LVL_P6; // +6 dBm (~8-12 metros)
     }
 
     // Configurar potencia del transmisor publicitario BLE en el controlador
@@ -104,7 +101,7 @@ public:
 
       // 0xFFFF es el Company ID de prueba reservado por Bluetooth SIG para
       // desarrollo
-      std::string mfgData =
+      String mfgData =
           "\xFF\xFF\x01\x02\x43\x68\x65\x73\x70\x69"; // Encabezado de
                                                       // laboratorio ChespiDev
       advData.setManufacturerData(mfgData);
@@ -117,10 +114,10 @@ public:
 
       // 3. Intervalos de anuncio (30ms a 60ms para descubrimiento rápido en
       // apps móviles)
-      pAdvertising->setMinInterval(0x30);
-      pAdvertising->setMaxInterval(0x60);
-      pAdvertising->setMinPreferred(0x06);
-      pAdvertising->setMinPreferred(0x12);
+      // pAdvertising->setMaxInterval(0x30);
+      // pAdvertising->setMinPreferred(0x4000);
+      pAdvertising->setMinPreferred(0x20);
+      pAdvertising->setMaxInterval(0x55);
 
       // 4. Iniciar emisión de radio en canales 37, 38 y 39
       pAdvertising->start();

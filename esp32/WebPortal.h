@@ -4,25 +4,27 @@
 #ifndef WEB_PORTAL_H
 #define WEB_PORTAL_H
 
+#include "BleManager.h"
+#include "BluetoothFakeJammer.h"
+#include "Config.h"
+#include "LanScannerManager.h"
+#include "NrfManager.h"
+#include "StorageManager.h"
+#include "TestModule.h"
+#include "UI_Dashboard.h"
+#include "UI_Setup.h"
 #include <Arduino.h>
-#include <WiFi.h>
-#include <WebServer.h>
 #include <DNSServer.h>
 #include <ESPmDNS.h>
+#include <WebServer.h>
+#include <WiFi.h>
 #include <esp_system.h>
-#include "Config.h"
-#include "StorageManager.h"
-#include "BleManager.h"
-#include "TestModule.h"
-#include "LanScannerManager.h"
-#include "BluetoothFakeJammer.h"
-#include "UI_Setup.h"
-#include "UI_Dashboard.h"
 
 /**
  * @brief Servidor Web Universal y Portal Cautivo
- * Administra las rutas HTTP, endpoints de la API REST, redirección DNS para el portal cautivo
- * y el ciclo de vida del cambio entre Modo AP (Configuración) y Modo STA (Operación).
+ * Administra las rutas HTTP, endpoints de la API REST, redirección DNS para el
+ * portal cautivo y el ciclo de vida del cambio entre Modo AP (Configuración) y
+ * Modo STA (Operación).
  */
 class WebPortal {
 private:
@@ -41,24 +43,28 @@ private:
   static unsigned long restartTime;
 
   // ================= PARSERS Y HELPERS =================
-  static String extractJsonField(const String& json, const String& field) {
+  static String extractJsonField(const String &json, const String &field) {
     String pattern = "\"" + field + "\":\"";
     int start = json.indexOf(pattern);
     if (start == -1) {
       pattern = "\"" + field + "\":";
       start = json.indexOf(pattern);
-      if (start == -1) return "";
+      if (start == -1)
+        return "";
       start += pattern.length();
       int end = json.indexOf(",", start);
-      if (end == -1) end = json.indexOf("}", start);
-      if (end == -1) return "";
+      if (end == -1)
+        end = json.indexOf("}", start);
+      if (end == -1)
+        return "";
       String val = json.substring(start, end);
       val.trim();
       return val;
     }
     start += pattern.length();
     int end = json.indexOf("\"", start);
-    if (end == -1) return "";
+    if (end == -1)
+      return "";
     return json.substring(start, end);
   }
 
@@ -79,23 +85,46 @@ private:
       String encStr = "Abierta";
       bool isSecure = true;
       switch (enc) {
-        case WIFI_AUTH_OPEN: encStr = "Abierta"; isSecure = false; break;
-        case WIFI_AUTH_WEP: encStr = "WEP"; break;
-        case WIFI_AUTH_WPA_PSK: encStr = "WPA"; break;
-        case WIFI_AUTH_WPA2_PSK: encStr = "WPA2"; break;
-        case WIFI_AUTH_WPA_WPA2_PSK: encStr = "WPA/WPA2"; break;
-        case WIFI_AUTH_WPA2_ENTERPRISE: encStr = "WPA2-Enterprise"; break;
-        case WIFI_AUTH_WPA3_PSK: encStr = "WPA3"; break;
-        case WIFI_AUTH_WPA2_WPA3_PSK: encStr = "WPA2/WPA3"; break;
-        default: encStr = "Desconocida"; break;
+      case WIFI_AUTH_OPEN:
+        encStr = "Abierta";
+        isSecure = false;
+        break;
+      case WIFI_AUTH_WEP:
+        encStr = "WEP";
+        break;
+      case WIFI_AUTH_WPA_PSK:
+        encStr = "WPA";
+        break;
+      case WIFI_AUTH_WPA2_PSK:
+        encStr = "WPA2";
+        break;
+      case WIFI_AUTH_WPA_WPA2_PSK:
+        encStr = "WPA/WPA2";
+        break;
+      case WIFI_AUTH_WPA2_ENTERPRISE:
+        encStr = "WPA2-Enterprise";
+        break;
+      case WIFI_AUTH_WPA3_PSK:
+        encStr = "WPA3";
+        break;
+      case WIFI_AUTH_WPA2_WPA3_PSK:
+        encStr = "WPA2/WPA3";
+        break;
+      default:
+        encStr = "Desconocida";
+        break;
       }
 
       int quality = 0;
-      if (rssi <= -100) quality = 0;
-      else if (rssi >= -50) quality = 100;
-      else quality = 2 * (rssi + 100);
+      if (rssi <= -100)
+        quality = 0;
+      else if (rssi >= -50)
+        quality = 100;
+      else
+        quality = 2 * (rssi + 100);
 
-      if (i > 0) json += ",";
+      if (i > 0)
+        json += ",";
       json += "{";
       json += "\"ssid\":\"" + ssid + "\",";
       json += "\"bssid\":\"" + bssid + "\",";
@@ -132,12 +161,16 @@ private:
       ssid = extractJsonField(body, "ssid");
       pass = extractJsonField(body, "password");
     } else {
-      if (server.hasArg("ssid")) ssid = server.arg("ssid");
-      if (server.hasArg("password")) pass = server.arg("password");
+      if (server.hasArg("ssid"))
+        ssid = server.arg("ssid");
+      if (server.hasArg("password"))
+        pass = server.arg("password");
     }
 
     if (ssid.length() == 0) {
-      server.send(400, "application/json", "{\"status\":\"error\",\"message\":\"SSID no puede estar vacío\"}");
+      server.send(
+          400, "application/json",
+          "{\"status\":\"error\",\"message\":\"SSID no puede estar vacío\"}");
       return;
     }
 
@@ -146,7 +179,8 @@ private:
     isConnectingRouter = true;
     connectStartTime = millis();
 
-    Serial.printf("[Wi-Fi] Iniciando intento de conexión a: %s\n", ssid.c_str());
+    Serial.printf("[Wi-Fi] Iniciando intento de conexión a: %s\n",
+                  ssid.c_str());
 
     // Mantener AP y encender receptor STA para vincularse al router
     WiFi.mode(WIFI_AP_STA);
@@ -163,30 +197,43 @@ private:
       isConnectingRouter = false;
       String ip = WiFi.localIP().toString();
       int rssi = WiFi.RSSI();
-      Serial.printf("[Wi-Fi] ¡Conectado al router con éxito! IP asignada: %s\n", ip.c_str());
-      server.send(200, "application/json", "{\"status\":\"connected\",\"ip\":\"" + ip + "\",\"ssid\":\"" + pendingSSID + "\",\"rssi\":" + String(rssi) + "}");
-    } else if (isConnectingRouter && (millis() - connectStartTime > (WIFI_CONNECT_TIMEOUT_SEC * 1000))) {
+      Serial.printf("[Wi-Fi] ¡Conectado al router con éxito! IP asignada: %s\n",
+                    ip.c_str());
+      server.send(200, "application/json",
+                  "{\"status\":\"connected\",\"ip\":\"" + ip +
+                      "\",\"ssid\":\"" + pendingSSID +
+                      "\",\"rssi\":" + String(rssi) + "}");
+    } else if (isConnectingRouter && (millis() - connectStartTime >
+                                      (WIFI_CONNECT_TIMEOUT_SEC * 1000))) {
       isConnectingRouter = false;
       Serial.println("[Wi-Fi] Tiempo de espera agotado al intentar conectar.");
-      server.send(200, "application/json", "{\"status\":\"failed\",\"message\":\"Tiempo de espera agotado. Revisa la contraseña.\"}");
+      server.send(200, "application/json",
+                  "{\"status\":\"failed\",\"message\":\"Tiempo de espera "
+                  "agotado. Revisa la contraseña.\"}");
     } else if (status == WL_CONNECT_FAILED) {
       isConnectingRouter = false;
       Serial.println("[Wi-Fi] Error de autenticación.");
-      server.send(200, "application/json", "{\"status\":\"failed\",\"message\":\"Contraseña incorrecta o error de enlace.\"}");
+      server.send(200, "application/json",
+                  "{\"status\":\"failed\",\"message\":\"Contraseña incorrecta "
+                  "o error de enlace.\"}");
     } else {
       server.send(200, "application/json", "{\"status\":\"connecting\"}");
     }
   }
 
   static void handleApiWifiFinish() {
-    Serial.println("[Wi-Fi] Finalizando configuración y apagando punto de acceso...");
-    
+    Serial.println(
+        "[Wi-Fi] Finalizando configuración y apagando punto de acceso...");
+
     // Guardar credenciales de forma permanente en memoria NVS Flash
     StorageManager::saveCredentials(pendingSSID, pendingPass);
 
-    server.send(200, "application/json", "{\"success\":true,\"message\":\"Configuración guardada. Apagando AP y reiniciando en modo normal...\"}");
+    server.send(200, "application/json",
+                "{\"success\":true,\"message\":\"Configuración guardada. "
+                "Apagando AP y reiniciando en modo normal...\"}");
 
-    // Programar reinicio limpio en 1.2 segundos para asegurar entrega de respuesta HTTP
+    // Programar reinicio limpio en 1.2 segundos para asegurar entrega de
+    // respuesta HTTP
     restartScheduled = true;
     restartTime = millis() + 1200;
   }
@@ -201,7 +248,8 @@ private:
     handleServeSetupPage();
   }
 
-  // ================= CONTROLADORES DE RUTA (STA DASHBOARD MODE) =================
+  // ================= CONTROLADORES DE RUTA (STA DASHBOARD MODE)
+  // =================
   static void handleServeDashboardPage() {
     server.sendHeader("Cache-Control", "no-cache");
     server.send_P(200, "text/html", PAGE_DASHBOARD);
@@ -215,7 +263,7 @@ private:
 
   static void handleApiSystemInfo() {
     server.sendHeader("Access-Control-Allow-Origin", "*");
-    
+
     String ssid = WiFi.SSID();
     String ip = WiFi.localIP().toString();
     int rssi = WiFi.RSSI();
@@ -224,7 +272,7 @@ private:
     String mac = WiFi.macAddress();
     uint32_t cpuFreq = getCpuFrequencyMhz();
     uint32_t flashSize = ESP.getFlashChipSize();
-    const char* sdk = ESP.getSdkVersion();
+    const char *sdk = ESP.getSdkVersion();
 
     String json = "{";
     json += "\"ssid\":\"" + ssid + "\",";
@@ -245,7 +293,9 @@ private:
   static void handleApiResetWifi() {
     Serial.println("[System] Solicitud de reseteo de Wi-Fi recibida.");
     StorageManager::clearCredentials();
-    server.send(200, "application/json", "{\"success\":true,\"message\":\"Credenciales borradas. Reiniciando en modo AP...\"}");
+    server.send(200, "application/json",
+                "{\"success\":true,\"message\":\"Credenciales borradas. "
+                "Reiniciando en modo AP...\"}");
     restartScheduled = true;
     restartTime = millis() + 1000;
   }
@@ -266,12 +316,16 @@ private:
     if (server.hasArg("plain")) {
       String body = server.arg("plain");
       String p = extractJsonField(body, "param");
-      if (p.length() > 0) param = p;
+      if (p.length() > 0)
+        param = p;
       String c = extractJsonField(body, "command");
-      if (c.length() > 0) cmd = c.toInt();
+      if (c.length() > 0)
+        cmd = c.toInt();
     } else {
-      if (server.hasArg("param")) param = server.arg("param");
-      if (server.hasArg("command")) cmd = server.arg("command").toInt();
+      if (server.hasArg("param"))
+        param = server.arg("param");
+      if (server.hasArg("command"))
+        cmd = server.arg("command").toInt();
     }
 
     String json = TestModule::TestFunction(param, cmd);
@@ -284,17 +338,24 @@ private:
     server.send(200, "application/json", json);
   }
 
-  // ================= CONTROLADORES DE RUTA (ESCÁNER DE RED LAN) =================
+  // ================= CONTROLADORES DE RUTA (ESCÁNER DE RED LAN)
+  // =================
   static void handleApiLanScan() {
     server.sendHeader("Access-Control-Allow-Origin", "*");
     bool started = LanScannerManager::startScan();
     if (started) {
-      server.send(200, "application/json", "{\"status\":\"started\",\"message\":\"Escaneo de red local iniciado en segundo plano\"}");
+      server.send(200, "application/json",
+                  "{\"status\":\"started\",\"message\":\"Escaneo de red local "
+                  "iniciado en segundo plano\"}");
     } else {
       if (LanScannerManager::isScanning()) {
-        server.send(200, "application/json", "{\"status\":\"busy\",\"message\":\"Ya hay un escaneo de red en progreso\"}");
+        server.send(200, "application/json",
+                    "{\"status\":\"busy\",\"message\":\"Ya hay un escaneo de "
+                    "red en progreso\"}");
       } else {
-        server.send(400, "application/json", "{\"status\":\"error\",\"message\":\"Wi-Fi no conectado a la red local\"}");
+        server.send(400, "application/json",
+                    "{\"status\":\"error\",\"message\":\"Wi-Fi no conectado a "
+                    "la red local\"}");
       }
     }
   }
@@ -305,7 +366,8 @@ private:
     server.send(200, "application/json", json);
   }
 
-  // ================= CONTROLADORES DE RUTA (SIMULADOR JAMMER BLE) =================
+  // ================= CONTROLADORES DE RUTA (SIMULADOR JAMMER BLE)
+  // =================
   static void handleApiJammerStart() {
     server.sendHeader("Access-Control-Allow-Origin", "*");
     int channel = 37;
@@ -314,12 +376,16 @@ private:
     if (server.hasArg("plain")) {
       String body = server.arg("plain");
       String ch = extractJsonField(body, "channel");
-      if (ch.length() > 0) channel = ch.toInt();
+      if (ch.length() > 0)
+        channel = ch.toInt();
       String m = extractJsonField(body, "mode");
-      if (m.length() > 0) mode = m;
+      if (m.length() > 0)
+        mode = m;
     } else {
-      if (server.hasArg("channel")) channel = server.arg("channel").toInt();
-      if (server.hasArg("mode")) mode = server.arg("mode");
+      if (server.hasArg("channel"))
+        channel = server.arg("channel").toInt();
+      if (server.hasArg("mode"))
+        mode = server.arg("mode");
     }
 
     BluetoothFakeJammer::start(channel, mode);
@@ -337,11 +403,116 @@ private:
     server.send(200, "application/json", BluetoothFakeJammer::getStatusJson());
   }
 
+  // ================= CONTROLADORES DE RUTA (nRF24L01+ RF 2.4 GHz)
+  // =================
+  static void handleApiNrfStatus() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.send(200, "application/json", NrfManager::getStatusJson());
+  }
+
+  static void handleApiNrfSpectrum() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    int samples = 30;
+    if (server.hasArg("samples")) {
+      samples = server.arg("samples").toInt();
+    }
+    String json = NrfManager::runSpectrumSweep(samples);
+    server.send(200, "application/json", json);
+  }
+
+  static void handleApiNrfCarrierStart() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    int channel = 37;
+    int power = 3;
+
+    if (server.hasArg("plain")) {
+      String body = server.arg("plain");
+      String ch = extractJsonField(body, "channel");
+      if (ch.length() > 0)
+        channel = ch.toInt();
+      String p = extractJsonField(body, "power");
+      if (p.length() > 0)
+        power = p.toInt();
+    } else {
+      if (server.hasArg("channel"))
+        channel = server.arg("channel").toInt();
+      if (server.hasArg("power"))
+        power = server.arg("power").toInt();
+    }
+
+    NrfManager::startCarrier((uint8_t)channel, (uint8_t)power);
+    server.send(200, "application/json", NrfManager::getStatusJson());
+  }
+
+  static void handleApiNrfCarrierStop() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    NrfManager::stopCarrier();
+    server.send(200, "application/json", NrfManager::getStatusJson());
+  }
+
+  // ================= EMISOR RF AVANZADO & CUSTOM (nRF24L01+) =================
+  static void handleApiNrfTransmitterStart() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    NrfTransmitterConfig cfg;
+
+    if (server.hasArg("plain")) {
+      String body = server.arg("plain");
+      String m = extractJsonField(body, "mode");
+      if (m.length() > 0) cfg.mode = m.toInt();
+      String ch = extractJsonField(body, "channel");
+      if (ch.length() > 0) cfg.channel = ch.toInt();
+      String che = extractJsonField(body, "channelEnd");
+      if (che.length() > 0) cfg.channelEnd = che.toInt();
+      String hop = extractJsonField(body, "hopIntervalMs");
+      if (hop.length() > 0) cfg.hopIntervalMs = hop.toInt();
+      String p = extractJsonField(body, "powerLevel");
+      if (p.length() > 0) cfg.powerLevel = p.toInt();
+      String dr = extractJsonField(body, "dataRate");
+      if (dr.length() > 0) cfg.dataRate = dr.toInt();
+      String crc = extractJsonField(body, "crcLength");
+      if (crc.length() > 0) cfg.crcLength = crc.toInt();
+      String ack = extractJsonField(body, "autoAck");
+      if (ack.length() > 0) cfg.autoAck = (ack == "true" || ack == "1");
+      String pps = extractJsonField(body, "packetsPerSec");
+      if (pps.length() > 0) cfg.packetsPerSec = pps.toInt();
+      String as = extractJsonField(body, "autoStopSec");
+      if (as.length() > 0) cfg.autoStopSec = as.toInt();
+      String pay = extractJsonField(body, "payload");
+      if (pay.length() > 0) {
+        strncpy(cfg.payload, pay.c_str(), 32);
+        cfg.payload[32] = '\0';
+        cfg.payloadLen = strlen(cfg.payload);
+      }
+      String addr = extractJsonField(body, "address");
+      if (addr.length() >= 10) {
+        for (int i = 0; i < 5; i++) {
+          String byteStr = addr.substring(i * 2, i * 2 + 2);
+          cfg.txAddress[i] = (uint8_t)strtoul(byteStr.c_str(), NULL, 16);
+        }
+      }
+    }
+
+    NrfManager::startCustomTransmitter(cfg);
+    server.send(200, "application/json", NrfManager::getTransmitterStatusJson());
+  }
+
+  static void handleApiNrfTransmitterStop() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    NrfManager::stopTransmitter();
+    server.send(200, "application/json", NrfManager::getTransmitterStatusJson());
+  }
+
+  static void handleApiNrfTransmitterStatus() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.send(200, "application/json", NrfManager::getTransmitterStatusJson());
+  }
+
   static void handleNotFound() {
     if (isApMode) {
       handleCaptiveRedirect();
     } else {
-      server.send(404, "text/plain", "Recurso no encontrado. Accede a http://esp32.local");
+      server.send(404, "text/plain",
+                  "Recurso no encontrado. Accede a http://esp32.local");
     }
   }
 
@@ -349,7 +520,7 @@ public:
   /**
    * @brief Configura e inicia el servidor en Modo AP (Portal Cautivo)
    */
-  static void startApMode(const String& apSSID) {
+  static void startApMode(const String &apSSID) {
     isApMode = true;
     WiFi.mode(WIFI_AP);
 
@@ -358,7 +529,8 @@ public:
     WiFi.softAP(apSSID.c_str(), AP_WIFI_PASSWORD);
 
     Serial.printf("[AP] Red abierta creada: %s\n", apSSID.c_str());
-    Serial.printf("[AP] Servidor Web y DNS disponibles en: http://%s\n", apIP.toString().c_str());
+    Serial.printf("[AP] Servidor Web y DNS disponibles en: http://%s\n",
+                  apIP.toString().c_str());
 
     // Iniciar servidor DNS en puerto 53 para portal cautivo
     dnsServer.setErrorReplyCode(DNSReplyCode::NoError);
@@ -385,14 +557,16 @@ public:
   }
 
   /**
-   * @brief Configura e inicia el servidor en Modo Normal (Estación STA conectada a router)
+   * @brief Configura e inicia el servidor en Modo Normal (Estación STA
+   * conectada a router)
    */
   static void startStationMode() {
     isApMode = false;
 
     // Iniciar respondedor mDNS (esp32.local)
     if (MDNS.begin(MDNS_HOSTNAME)) {
-      Serial.printf("[mDNS] Respondedor activo. Accede como: http://%s.local\n", MDNS_HOSTNAME);
+      Serial.printf("[mDNS] Respondedor activo. Accede como: http://%s.local\n",
+                    MDNS_HOSTNAME);
       MDNS.addService("http", "tcp", 80);
     } else {
       Serial.println("[mDNS] Error al iniciar mDNS.");
@@ -402,6 +576,7 @@ public:
     TestModule::init();
     LanScannerManager::init();
     BluetoothFakeJammer::init();
+    NrfManager::init();
 
     // Rutas para Panel de Control Principal
     server.on("/", HTTP_GET, handleServeDashboardPage);
@@ -412,6 +587,13 @@ public:
     server.on("/api/jammer/start", HTTP_POST, handleApiJammerStart);
     server.on("/api/jammer/stop", HTTP_POST, handleApiJammerStop);
     server.on("/api/jammer/status", HTTP_GET, handleApiJammerStatus);
+    server.on("/api/nrf/status", HTTP_GET, handleApiNrfStatus);
+    server.on("/api/nrf/spectrum", HTTP_GET, handleApiNrfSpectrum);
+    server.on("/api/nrf/carrier/start", HTTP_POST, handleApiNrfCarrierStart);
+    server.on("/api/nrf/carrier/stop", HTTP_POST, handleApiNrfCarrierStop);
+    server.on("/api/nrf/transmitter/start", HTTP_POST, handleApiNrfTransmitterStart);
+    server.on("/api/nrf/transmitter/stop", HTTP_POST, handleApiNrfTransmitterStop);
+    server.on("/api/nrf/transmitter/status", HTTP_GET, handleApiNrfTransmitterStatus);
     server.on("/api/test/run", HTTP_POST, handleApiTestRun);
     server.on("/api/test/status", HTTP_GET, handleApiTestStatus);
     server.on("/api/system/info", HTTP_GET, handleApiSystemInfo);
@@ -432,16 +614,15 @@ public:
     }
     server.handleClient();
 
-    // Gestión de reinicio diferido para garantizar respuesta HTTP antes de reiniciar
+    // Gestión de reinicio diferido para garantizar respuesta HTTP antes de
+    // reiniciar
     if (restartScheduled && millis() > restartTime) {
       Serial.println("[System] Ejecutando reinicio programado...");
       ESP.restart();
     }
   }
 
-  static bool getIsApMode() {
-    return isApMode;
-  }
+  static bool getIsApMode() { return isApMode; }
 };
 
 // Inicialización de variables estáticas

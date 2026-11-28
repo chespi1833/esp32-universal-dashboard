@@ -849,8 +849,47 @@ const char PAGE_DASHBOARD[] PROGMEM = R"rawliteral(
       animation: spin 1s linear infinite;
     }
 
-    @keyframes spin {
-      100% { transform: rotate(360deg); }
+    /* PESTAÑAS Y CONTROLES DEL TRANSMISOR NRF */
+    .btn-nrf-tab {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 0.55rem 1.15rem;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+    }
+    .btn-nrf-tab:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .btn-nrf-tab.active {
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.25), rgba(249, 115, 22, 0.35));
+      border-color: rgba(249, 115, 22, 0.6);
+      color: #fb923c;
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.25);
+    }
+    .tx-mode-card {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .tx-mode-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(249, 115, 22, 0.4);
+    }
+    .tx-mode-card.selected {
+      background: rgba(249, 115, 22, 0.12);
+      border-color: #f97316;
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.25);
     }
   </style>
 </head>
@@ -1108,6 +1147,33 @@ const char PAGE_DASHBOARD[] PROGMEM = R"rawliteral(
           <div class="app-footer">
             <span class="app-status-tag"><span class="dot" style="background:#10b981"></span> Baliza Lista</span>
             <span class="app-action-link" style="color:#6ee7b7">Abrir Laboratorio &rarr;</span>
+          </div>
+        </article>
+
+        <!-- TARJETA 6: ANALIZADOR RF 2.4 GHz (nRF24L01+ PA/LNA) -->
+        <article class="app-card" onclick="navigateTo('nrf')">
+          <div>
+            <div class="app-top">
+              <div class="app-icon" style="background: linear-gradient(135deg, #ea580c, #f97316); color: #fff;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M4.93 19.07A10 10 0 0 1 12 16a10 10 0 0 1 7.07 3.07"></path>
+                  <path d="M7.76 16.24A6 6 0 0 1 12 14a6 6 0 0 1 4.24 2.24"></path>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <path d="M12 2v4"></path>
+                </svg>
+              </div>
+              <div class="app-meta">
+                <h3>
+                  <span>Laboratorio RF 2.4 GHz</span>
+                  <span class="app-badge" style="background:rgba(249,115,22,0.2); color:#fb923c; border:1px solid rgba(249,115,22,0.4);">nRF24L01+ PA/LNA</span>
+                </h3>
+                <p>Analizador de espectro (126 canales en vivo) y generador super custom de señales RF (CW, ESB, FHSS, BLE).</p>
+              </div>
+            </div>
+          </div>
+          <div class="app-footer">
+            <span class="app-status-tag" id="nrfHubStatus"><span class="dot" style="background:#f97316"></span> SPI Activo</span>
+            <span class="app-action-link" style="color:#fb923c">Abrir Laboratorio RF &rarr;</span>
           </div>
         </article>
 
@@ -1606,10 +1672,10 @@ const char PAGE_DASHBOARD[] PROGMEM = R"rawliteral(
           <div>
             <label style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.4rem;">Potencia de Transmisión (Tx Power):</label>
             <select id="jammerMode" class="search-input" style="width:100%; cursor:pointer;">
-              <option value="Lab Beacon (Min: -12dBm)">Mínima (-12 dBm / Campo cercano ~30cm)</option>
-              <option value="Lab Beacon (Low: -6dBm)">Baja (-6 dBm / Banco de trabajo ~1.5m)</option>
-              <option value="Lab Beacon (Mid: 0dBm)">Media (0 dBm / Habitación ~4m)</option>
-              <option value="Lab Beacon (Max: +3dBm)">Normal (+3 dBm / Sala de Laboratorio)</option>
+              <option value="Lab Beacon (Max: +9dBm)">Maxima (+9 dBm / Hasta ~12/18 metros)</option>
+              <option value="Lab Beacon (Min: 6dBm)">Baja (6 dBm / Hasta ~10/15m)</option>
+              <!--<option value="Lab Beacon (Mid: 0dBm)">Media (0 dBm / Habitación ~4m)</option>
+              <option value="Lab Beacon (Max: +3dBm)">Normal (+3 dBm / Sala de Laboratorio)</option> -->
             </select>
           </div>
         </div>
@@ -1662,6 +1728,413 @@ const char PAGE_DASHBOARD[] PROGMEM = R"rawliteral(
       </div>
     </section>
 
+    <!-- ================================================================= -->
+    <!-- 8. VISTA DEDICADA: ANALIZADOR RF 2.4 GHz (nRF24L01+ PA/LNA)       -->
+    <!-- ================================================================= -->
+    <section id="viewNrf" class="view-section">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('home')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Volver al Menú
+        </button>
+        <div class="view-title">
+          <h2>Laboratorio RF 2.4 GHz (nRF24L01+ PA/LNA)</h2>
+          <p>Exploración del espectro radioeléctrico en tiempo real y generador personalizable de señales RF</p>
+        </div>
+      </div>
+
+      <!-- BARRA DE NAVEGACIÓN POR SUB-PESTAÑAS -->
+      <div style="display: flex; gap: 0.65rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.85rem; flex-wrap: wrap; align-items: center;">
+        <button id="btnTabNrfSpectrum" class="btn-nrf-tab active" onclick="switchNrfTab('spectrum')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20v-6M6 20V10M18 20V4"></path></svg>
+          Analizador de Espectro (126 Canales)
+        </button>
+        <button id="btnTabNrfTx" class="btn-nrf-tab" onclick="switchNrfTab('tx')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          Emisor RF Custom & Generador
+          <span id="nrfTxLiveBadge" style="display:none; margin-left:0.35rem; padding:0.15rem 0.45rem; background:#ef4444; color:#fff; border-radius:10px; font-size:0.65rem; font-weight:700; text-transform:uppercase; animation:pulse 1s infinite;">ACTIVO</span>
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- SUB-PESTAÑA 1: ANALIZADOR DE ESPECTRO 126 CANALES                 -->
+      <!-- ================================================================= -->
+      <div id="nrfTabSpectrumContent">
+        <!-- MÉTRICAS DE ESTADO DEL MÓDULO NRF -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+          <div class="panel-card" style="padding:1rem;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Hardware de Radio</div>
+            <div id="nrfMetricChip" style="font-size:1.1rem; font-weight:700; color:#fb923c; margin-top:0.35rem;">Detectando...</div>
+            <div id="nrfMetricSpi" style="font-size:0.72rem; color:var(--text-muted); margin-top:0.2rem;">VSPI: CE 4, CSN 5</div>
+          </div>
+          <div class="panel-card" style="padding:1rem;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Canal Pico / Actividad</div>
+            <div id="nrfMetricPeak" style="font-size:1.1rem; font-weight:700; color:#60a5fa; margin-top:0.35rem;">-</div>
+            <div id="nrfMetricPeakInt" style="font-size:0.72rem; color:var(--text-muted); margin-top:0.2rem;">Intensidad: 0%</div>
+          </div>
+          <div class="panel-card" style="padding:1rem;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Tiempo de Barrido (126 Ch)</div>
+            <div id="nrfMetricTime" style="font-size:1.1rem; font-weight:700; color:#34d399; margin-top:0.35rem;">0 ms</div>
+            <div id="nrfMetricSweeps" style="font-size:0.72rem; color:var(--text-muted); margin-top:0.2rem;">Barrido por hardware</div>
+          </div>
+          <div class="panel-card" style="padding:1rem;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Emisión Portadora</div>
+            <div id="nrfMetricCarrier" style="font-size:1.1rem; font-weight:700; color:#9ca3af; margin-top:0.35rem;">EN REPOSO</div>
+            <div id="nrfMetricCarrierPower" style="font-size:0.72rem; color:var(--text-muted); margin-top:0.2rem;">0 dBm / Sin emisión</div>
+          </div>
+        </div>
+
+        <!-- PANEL PRINCIPAL: ESPECTRO RF 126 CANALES -->
+        <div class="panel-card" style="margin-bottom: 1.5rem;">
+          <div class="panel-title" style="margin-bottom: 1rem; display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <h2>Espectro Radioeléctrico 2.4 GHz en Vivo</h2>
+              <p>Monitoreo de portadora RPD (&gt; -64 dBm) desde 2400 MHz (Ch 0) hasta 2525 MHz (Ch 125).</p>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <select id="nrfSweepSamples" class="search-input" style="padding:0.4rem 0.6rem; font-size:0.8rem; cursor:pointer;">
+                <option value="20">Rápido (20 muestras)</option>
+                <option value="30" selected>Equilibrado (30 muestras)</option>
+                <option value="50">Preciso (50 muestras)</option>
+              </select>
+              <button class="btn-action" id="btnNrfToggleSweep" onclick="toggleNrfSpectrumLoop()" style="background:linear-gradient(135deg, #ea580c, #f97316);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <span id="txtNrfToggleSweep">Iniciar Barrido Continuo</span>
+              </button>
+              <button class="btn-action btn-secondary" onclick="fetchNrfSpectrumOnce()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                Barrido Único
+              </button>
+            </div>
+          </div>
+
+          <!-- CANVAS GRÁFICO DEL ESPECTRO -->
+          <div style="position:relative; width:100%; border-radius:10px; overflow:hidden; border:1px solid var(--card-border); background:#050811;">
+            <canvas id="nrfCanvas" width="900" height="220" style="display:block; width:100%; height:220px; cursor:crosshair;"></canvas>
+          </div>
+
+          <!-- LEYENDA Y BANDAS SUPERPUESTAS -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:0.75rem; gap:0.5rem; font-size:0.75rem; color:var(--text-muted);">
+            <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+              <span style="display:inline-flex; align-items:center; gap:0.35rem;"><span style="width:10px; height:10px; background:rgba(59,130,246,0.5); border:1px solid #3b82f6; border-radius:2px;"></span> Wi-Fi (CH 1, 6, 11)</span>
+              <span style="display:inline-flex; align-items:center; gap:0.35rem;"><span style="width:10px; height:10px; background:rgba(16,185,129,0.5); border:1px solid #10b981; border-radius:2px;"></span> BLE Adv (CH 37, 38, 39)</span>
+              <span style="display:inline-flex; align-items:center; gap:0.35rem;"><span style="width:10px; height:10px; background:linear-gradient(to right, #06b6d4, #f59e0b, #ef4444); border-radius:2px;"></span> Intensidad RF (0% - 100%)</span>
+            </div>
+            <div style="font-family:monospace; color:#94a3b8;" id="nrfHoverInfo">Pasa el cursor sobre el gráfico para inspeccionar frecuencias</div>
+          </div>
+
+          <!-- MÉTRICAS DE INTERFERENCIA POR BANDA -->
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1.25rem;">
+            <!-- INTERFERENCIA WI-FI -->
+            <div style="background:rgba(0,0,0,0.3); border:1px solid var(--card-border); border-radius:8px; padding:0.85rem;">
+              <div style="font-size:0.75rem; font-weight:700; color:#60a5fa; margin-bottom:0.6rem; text-transform:uppercase;">Congestión Canales Wi-Fi (20 MHz)</div>
+              <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:0.25rem;"><span>Canal 1 (2412 MHz)</span><span id="wifiBarVal1">0%</span></div>
+                  <div style="height:6px; background:#1e293b; border-radius:3px; overflow:hidden;"><div id="wifiBarFill1" style="width:0%; height:100%; background:#3b82f6; transition:width 0.3s;"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:0.25rem;"><span>Canal 6 (2437 MHz)</span><span id="wifiBarVal6">0%</span></div>
+                  <div style="height:6px; background:#1e293b; border-radius:3px; overflow:hidden;"><div id="wifiBarFill6" style="width:0%; height:100%; background:#3b82f6; transition:width 0.3s;"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:0.25rem;"><span>Canal 11 (2462 MHz)</span><span id="wifiBarVal11">0%</span></div>
+                  <div style="height:6px; background:#1e293b; border-radius:3px; overflow:hidden;"><div id="wifiBarFill11" style="width:0%; height:100%; background:#3b82f6; transition:width 0.3s;"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ACTIVIDAD BALIZAS BLE -->
+            <div style="background:rgba(0,0,0,0.3); border:1px solid var(--card-border); border-radius:8px; padding:0.85rem;">
+              <div style="font-size:0.75rem; font-weight:700; color:#34d399; margin-bottom:0.6rem; text-transform:uppercase;">Actividad Anuncio BLE (Balizas & Smartphones)</div>
+              <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:0.25rem;"><span>BLE Ch 37 (2402 MHz)</span><span id="bleBarVal37">0%</span></div>
+                  <div style="height:6px; background:#1e293b; border-radius:3px; overflow:hidden;"><div id="bleBarFill37" style="width:0%; height:100%; background:#10b981; transition:width 0.3s;"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:0.25rem;"><span>BLE Ch 38 (2426 MHz)</span><span id="bleBarVal38">0%</span></div>
+                  <div style="height:6px; background:#1e293b; border-radius:3px; overflow:hidden;"><div id="bleBarFill38" style="width:0%; height:100%; background:#10b981; transition:width 0.3s;"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:0.25rem;"><span>BLE Ch 39 (2480 MHz)</span><span id="bleBarVal39">0%</span></div>
+                  <div style="height:6px; background:#1e293b; border-radius:3px; overflow:hidden;"><div id="bleBarFill39" style="width:0%; height:100%; background:#10b981; transition:width 0.3s;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- SUB-PESTAÑA 2: EMISOR RF CUSTOM & GENERADOR DE SEÑALES            -->
+      <!-- ================================================================= -->
+      <div id="nrfTabTxContent" style="display:none;">
+        
+        <!-- HUD SUPERIOR EN VIVO DE TELEMETRÍA RF -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+          <div class="panel-card" style="padding:1rem; border-left: 3px solid #f97316;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Estado del Transmisor</div>
+            <div id="txHudStatus" style="font-size:1.15rem; font-weight:700; color:#9ca3af; margin-top:0.35rem; display:flex; align-items:center; gap:0.4rem;">
+              <span id="txHudDot" style="width:9px; height:9px; border-radius:50%; background:#9ca3af; display:inline-block;"></span>
+              EN REPOSO
+            </div>
+            <div id="txHudMode" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">Sin transmisión activa</div>
+          </div>
+          <div class="panel-card" style="padding:1rem; border-left: 3px solid #3b82f6;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Frecuencia Activa</div>
+            <div id="txHudFreq" style="font-size:1.15rem; font-weight:700; color:#60a5fa; margin-top:0.35rem;">2437 MHz</div>
+            <div id="txHudChannel" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">Canal RF 37 (Wi-Fi 6)</div>
+          </div>
+          <div class="panel-card" style="padding:1rem; border-left: 3px solid #10b981;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Potencia & Modulación</div>
+            <div id="txHudPower" style="font-size:1.15rem; font-weight:700; color:#34d399; margin-top:0.35rem;">+20 dBm (100 mW)</div>
+            <div id="txHudRate" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">1 Mbps • CRC 16-bit</div>
+          </div>
+          <div class="panel-card" style="padding:1rem; border-left: 3px solid #a855f7;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Paquetes & Seguridad</div>
+            <div id="txHudPackets" style="font-size:1.15rem; font-weight:700; color:#c084fc; margin-top:0.35rem;">0 pkts (0 PPS)</div>
+            <div id="txHudTimer" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">Corte térmico: Inactivo</div>
+            <div style="height:3px; background:#1e293b; border-radius:2px; margin-top:0.35rem; overflow:hidden;">
+              <div id="txTimerProgressBar" style="width:0%; height:100%; background:linear-gradient(to right, #10b981, #f59e0b, #ef4444); transition:width 0.5s;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL DE PERFILES / PRESETS RÁPIDOS -->
+        <div class="panel-card" style="margin-bottom: 1.5rem; background: rgba(249, 115, 22, 0.05); border-color: rgba(249, 115, 22, 0.3);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <div style="font-size:0.85rem; font-weight:700; color:#fb923c; display:flex; align-items:center; gap:0.4rem;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                Perfiles Rápidos de Transmisión (Presets de Laboratorio)
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.15rem;">Carga configuraciones optimizadas o personaliza cada campo individualmente</div>
+            </div>
+            <div style="min-width:280px;">
+              <select id="txPresetSelect" class="search-input" onchange="applyTxPreset(this.value)" style="width:100%; cursor:pointer; font-weight:600; color:#fb923c; border-color:rgba(249,115,22,0.4);">
+                <option value="custom">🛠️ Configuración Personalizada (Libre)</option>
+                <option value="cw_wifi">⚡ Portadora Continua CW - Wi-Fi Ch 6 (2437 MHz Max)</option>
+                <option value="cw_ble37">📡 Portadora Continua CW - Baliza BLE Ch 37 (2402 MHz)</option>
+                <option value="esb_burst" selected>💥 Ráfaga ESB Rápida (1 Mbps, 100 PPS, CRC 16)</option>
+                <option value="esb_longrange">🚀 ESB Larga Distancia (250 Kbps, 20 PPS, +20 dBm)</option>
+                <option value="hop_wifi">🔀 Salto Rápido Canales Wi-Fi 1-6-11 (Hopping 25ms)</option>
+                <option value="hop_sweep">🌊 Barrido Completo 2.4 GHz (Ch 0-125 Hopping 15ms)</option>
+                <option value="ble_beacon">📱 Baliza BLE Dmitry Grinberg (Canal 2 / 2402 MHz)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- SELECTOR DE MODO DE TRANSMISIÓN (4 TARJETAS INTERACTIVAS) -->
+        <div style="margin-bottom: 1.5rem;">
+          <label style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.5rem; text-transform:uppercase;">Selecciona el Modo de Señal RF:</label>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+            
+            <div id="modeCard0" class="tx-mode-card" onclick="selectTxMode(0)">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; font-size:0.9rem; color:#60a5fa;">Portadora Pura (CW)</span>
+                <span style="font-size:0.7rem; padding:0.15rem 0.4rem; background:rgba(96,165,250,0.15); color:#60a5fa; border-radius:4px; font-weight:600;">Senoide RF</span>
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.4;">Onda continua sin modulación de datos. Ideal para probar PA/LNA, calibración y analizador de espectro SDR.</div>
+            </div>
+
+            <div id="modeCard1" class="tx-mode-card selected" onclick="selectTxMode(1)">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; font-size:0.9rem; color:#f97316;">Ráfaga ESB Packets</span>
+                <span style="font-size:0.7rem; padding:0.15rem 0.4rem; background:rgba(249,115,22,0.15); color:#f97316; border-radius:4px; font-weight:600;">Enhanced ShockBurst</span>
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.4;">Paquetes modulados GFSK a frecuencia fija con dirección MAC RF de 5 bytes, payload dinámico y control de tasa PPS.</div>
+            </div>
+
+            <div id="modeCard2" class="tx-mode-card" onclick="selectTxMode(2)">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; font-size:0.9rem; color:#a855f7;">Salto de Frecuencia</span>
+                <span style="font-size:0.7rem; padding:0.15rem 0.4rem; background:rgba(168,85,247,0.15); color:#c084fc; border-radius:4px; font-weight:600;">FHSS Ágil</span>
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.4;">Transmisión ágil alternando canales dentro de un rango a intervalos configurables en milisegundos.</div>
+            </div>
+
+            <div id="modeCard3" class="tx-mode-card" onclick="selectTxMode(3)">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; font-size:0.9rem; color:#10b981;">Baliza BLE Beacon</span>
+                <span style="font-size:0.7rem; padding:0.15rem 0.4rem; background:rgba(16,185,129,0.15); color:#10b981; border-radius:4px; font-weight:600;">Bluetooth Adv</span>
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.4;">Emulación de paquetes BLE Advertisement decodificables por smartphones en canales de anuncio (37, 38, 39).</div>
+            </div>
+
+          </div>
+          <input type="hidden" id="txSelectedMode" value="1">
+        </div>
+
+        <!-- FORMULARIO DE PERSONALIZACIÓN COMPLETA DE PARÁMETROS -->
+        <div class="panel-card" style="margin-bottom: 1.5rem;">
+          <div class="panel-title" style="margin-bottom: 1.25rem;">
+            <h2>Parámetros Técnicos de Señal nRF24L01+</h2>
+            <p>Personalización milimétrica de radiofrecuencia, potencia, tasas de datos, encapsulación y seguridad.</p>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
+            
+            <!-- COLUMNA 1: RADIOFRECUENCIA, SALTO & AMPLIFICADOR -->
+            <div style="display:flex; flex-direction:column; gap:1.15rem;">
+              
+              <!-- CANAL PRIMARIO / INICIAL -->
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                  <label id="txLblChannel" style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">Canal RF / Frecuencia Portadora:</label>
+                  <span id="txChDisplay" style="font-family:monospace; font-size:0.85rem; font-weight:700; color:#fb923c;">Canal 37 (2437 MHz)</span>
+                </div>
+                <input type="range" id="txChannelSlider" min="0" max="125" value="37" oninput="syncTxChannel(this.value)" style="width:100%; cursor:pointer;">
+                <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted); margin-top:0.25rem;">
+                  <span>Ch 0 (2400 MHz)</span>
+                  <span>Ch 37 (Wi-Fi 6)</span>
+                  <span>Ch 80 (BLE 39)</span>
+                  <span>Ch 125 (2525 MHz)</span>
+                </div>
+              </div>
+
+              <!-- CANAL FINAL (SOLO MODO SALTO HOPPING) -->
+              <div id="txHopEndGroup" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                  <label style="font-size:0.8rem; font-weight:600; color:#c084fc;">Canal Final de Salto (Límite Superior):</label>
+                  <span id="txChEndDisplay" style="font-family:monospace; font-size:0.85rem; font-weight:700; color:#c084fc;">Canal 80 (2480 MHz)</span>
+                </div>
+                <input type="range" id="txChannelEndSlider" min="0" max="125" value="80" oninput="syncTxChannelEnd(this.value)" style="width:100%; cursor:pointer;">
+              </div>
+
+              <!-- INTERVALO DE SALTO (SOLO MODO SALTO) -->
+              <div id="txHopIntervalGroup" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                  <label style="font-size:0.8rem; font-weight:600; color:#c084fc;">Tiempo de Permanencia por Canal (Salto):</label>
+                  <span id="txHopIntDisplay" style="font-family:monospace; font-size:0.85rem; font-weight:700; color:#c084fc;">30 ms</span>
+                </div>
+                <input type="range" id="txHopIntervalSlider" min="10" max="500" step="5" value="30" oninput="syncTxHopInterval(this.value)" style="width:100%; cursor:pointer;">
+              </div>
+
+              <!-- POTENCIA PA LEVEL -->
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.4rem;">Potencia del Amplificador (PA Level):</label>
+                <select id="txPowerLevel" class="search-input" style="width:100%; cursor:pointer;">
+                  <option value="3" selected>🔥 Máxima (+20 dBm / 100 mW con PA/LNA)</option>
+                  <option value="2">⚡ Alta (+14 dBm / 25 mW)</option>
+                  <option value="1">🔋 Media (+8 dBm / 6 mW)</option>
+                  <option value="0">🌱 Mínima (0 dBm / 1 mW - Banco de Pruebas)</option>
+                </select>
+                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.25rem;">El módulo PA/LNA entrega +20 dBm en nivel 3 para cobertura superior a 200m en línea de vista.</div>
+              </div>
+
+              <!-- TASA DE DATOS EN EL AIRE (AIR DATA RATE) -->
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.4rem;">Tasa de Datos en Aire (Air Data Rate):</label>
+                <select id="txDataRate" class="search-input" style="width:100%; cursor:pointer;">
+                  <option value="0" selected>1 Mbps (Estándar nRF24 - Cobertura & Sensibilidad balanceada)</option>
+                  <option value="1">2 Mbps (Alta Velocidad - Mayor throughput & menor tiempo aire)</option>
+                  <option value="2">250 Kbps (Largo Alcance Extremo - Sensibilidad -94 dBm)</option>
+                </select>
+              </div>
+
+            </div>
+
+            <!-- COLUMNA 2: PROTOCOLO, CARGA ÚTIL & SEGURIDAD TÉRMICA -->
+            <div style="display:flex; flex-direction:column; gap:1.15rem;">
+              
+              <!-- TASA DE PAQUETES (PPS) -->
+              <div id="txPpsGroup">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                  <label style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">Tasa de Emisión de Paquetes (PPS):</label>
+                  <span id="txPpsDisplay" style="font-family:monospace; font-size:0.85rem; font-weight:700; color:#34d399;">50 Paquetes / seg</span>
+                </div>
+                <input type="range" id="txPpsSlider" min="1" max="200" value="50" oninput="syncTxPps(this.value)" style="width:100%; cursor:pointer;">
+              </div>
+
+              <!-- CORTE DE SEGURIDAD TÉRMICA (AUTO-STOP) -->
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.4rem;">Corte de Seguridad Térmica (Auto-Stop):</label>
+                <select id="txAutoStop" class="search-input" style="width:100%; cursor:pointer;">
+                  <option value="30" selected>⏱️ 30 Segundos (Recomendado - Protección Térmica)</option>
+                  <option value="10">⏱️ 10 Segundos (Prueba de Campo Ultracorta)</option>
+                  <option value="60">⏱️ 60 Segundos (1 Minuto)</option>
+                  <option value="120">⏱️ 120 Segundos (2 Minutos)</option>
+                  <option value="300">⏱️ 300 Segundos (5 Minutos)</option>
+                  <option value="0">⚠️ Sin Límite (Manual - Monitorear temperatura del PA)</option>
+                </select>
+                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.25rem;">Protege el chip RFX2401C de sobrecalentamiento en emisiones continuas de alta potencia.</div>
+              </div>
+
+              <!-- OPCIONES DE PROTOCOLO ESB: CRC Y AUTO-ACK -->
+              <div id="txEsbOptionsGroup" style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
+                <div>
+                  <label style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.4rem;">Verificación CRC:</label>
+                  <select id="txCrcLength" class="search-input" style="width:100%; cursor:pointer;">
+                    <option value="2" selected>CRC 16-bit (ESB Estándar)</option>
+                    <option value="1">CRC 8-bit</option>
+                    <option value="0">Desactivado (Sin CRC)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:0.4rem;">Auto-Acknowledge:</label>
+                  <div style="display:flex; align-items:center; height:38px; padding:0 0.75rem; background:rgba(0,0,0,0.25); border:1px solid var(--card-border); border-radius:8px; gap:0.5rem;">
+                    <input type="checkbox" id="txAutoAck" style="transform:scale(1.2); cursor:pointer;">
+                    <label for="txAutoAck" style="font-size:0.8rem; color:var(--text-muted); cursor:pointer;">Activar ACK</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- DIRECCIÓN DE TRANSMISIÓN (5 BYTES HEX) -->
+              <div id="txAddressGroup">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                  <label style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">Dirección Física RX Destino (5 Bytes HEX):</label>
+                  <button type="button" onclick="randomizeTxAddress()" style="background:none; border:none; color:#60a5fa; font-size:0.75rem; cursor:pointer; text-decoration:underline;">Aleatoria</button>
+                </div>
+                <input type="text" id="txAddress" class="search-input" maxlength="10" value="E7E7E7E7E7" style="font-family:monospace; text-transform:uppercase; letter-spacing:2px; font-weight:700; width:100%;">
+              </div>
+
+              <!-- CARGA ÚTIL (PAYLOAD) -->
+              <div id="txPayloadGroup">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                  <label style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">Carga Útil de Emisión (Payload - Máx 32 Bytes):</label>
+                  <span id="txPayloadCount" style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">18/32 bytes</span>
+                </div>
+                <input type="text" id="txPayload" class="search-input" maxlength="32" value="ESP32_NRF_LAB_BURST" oninput="updatePayloadCount(this.value)" style="font-family:monospace; width:100%;">
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- BOTONERA DE CONTROL PRINCIPAL DE TRANSMISIÓN -->
+          <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--card-border);">
+            <button class="btn-action" id="btnNrfStartTx" onclick="startCustomTransmitter()" style="background:linear-gradient(135deg, #ea580c, #f97316); padding:0.65rem 1.6rem; font-size:0.95rem; box-shadow: 0 0 16px rgba(249,115,22,0.3);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <span id="txtNrfStartTx">Iniciar Emisión RF Custom</span>
+            </button>
+            <button class="btn-action btn-secondary" id="btnNrfStopTx" onclick="stopCustomTransmitter()" style="padding:0.65rem 1.4rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"></rect></svg>
+              Detener Emisión
+            </button>
+            <div id="txLiveIndicator" style="display:none; align-items:center; gap:0.5rem; font-size:0.82rem; font-weight:700; color:#ef4444;">
+              <span style="width:10px; height:10px; border-radius:50%; background:#ef4444; animation:pulse 1s infinite; display:inline-block;"></span>
+              EMITIENDO SEÑAL EN VIVO POR ANTENA
+            </div>
+          </div>
+        </div>
+
+        <!-- CONSOLA DE EVENTOS Y TELEMETRÍA DEL TRANSMISOR -->
+        <div class="panel-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+            <div style="font-size:0.8rem; font-weight:600; color:var(--text-muted); text-transform:uppercase;">Registro de Telemetría Transmisor nRF24L01+:</div>
+            <button onclick="clearTxConsole()" style="background:none; border:none; font-size:0.75rem; color:var(--text-muted); cursor:pointer;">Limpiar Consola</button>
+          </div>
+          <div id="txConsoleLog" style="height: 120px; overflow-y: auto; background: #0b0f19; border: 1px solid rgba(249,115,22,0.3); border-radius: 8px; padding: 0.75rem; font-family: monospace; font-size: 0.775rem; color: #fb923c; line-height: 1.5;">
+            <div>[SYS] Motor de transmisión personalizable listo.</div>
+            <div>[SYS] Configura los parámetros o elige un preset y presiona "Iniciar Emisión".</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
   </div>
 
   <!-- TOAST NOTIFICACIONES -->
@@ -1695,6 +2168,13 @@ const char PAGE_DASHBOARD[] PROGMEM = R"rawliteral(
       const btnNavHome = document.getElementById('btnNavHome');
       if (btnNavHome) {
         btnNavHome.style.display = (viewName === 'home') ? 'none' : 'inline-flex';
+      }
+
+      // Gestión de escaneo nRF según vista activa
+      if (viewName === 'nrf') {
+        startNrfView();
+      } else {
+        pauseNrfScanner();
       }
 
       // Actualizar hash de la URL sin recargar la página para historial del navegador
@@ -2301,14 +2781,686 @@ ${JSON.stringify(data, null, 2)}
 
     // Inicialización al cargar la página
     window.addEventListener('DOMContentLoaded', () => {
-      // Rutas iniciales según Hash en URL (ej: #wifi, #ble, #test)
+      // Rutas iniciales según Hash en URL (ej: #wifi, #ble, #test, #nrf)
       const initialView = location.hash.replace('#', '') || 'home';
       navigateTo(initialView);
 
       // Cargar métricas y auto-refresco
       loadSystemStats();
       setInterval(loadSystemStats, 4000);
+      checkNrfStatus();
     });
+
+    // ================= 7. CONTROLADOR NRF24L01+ RF 2.4 GHz =================
+    let currentNrfTab = 'spectrum';
+    let nrfSpectrumLoopActive = false;
+    let nrfSweepTimeout = null;
+    let currentNrfChannels = new Array(126).fill(0);
+    let txTelemetryTimer = null;
+
+    function startNrfView() {
+      checkNrfStatus();
+      pollTxStatus();
+      if (currentNrfTab === 'spectrum' && !nrfSpectrumLoopActive) {
+        toggleNrfSpectrumLoop();
+      }
+    }
+
+    function pauseNrfScanner() {
+      if (nrfSweepTimeout) {
+        clearTimeout(nrfSweepTimeout);
+        nrfSweepTimeout = null;
+      }
+      nrfSpectrumLoopActive = false;
+      updateNrfSweepButtonState();
+    }
+
+    function switchNrfTab(tabName) {
+      currentNrfTab = tabName;
+      const btnSpec = document.getElementById('btnTabNrfSpectrum');
+      const btnTx = document.getElementById('btnTabNrfTx');
+      const specContent = document.getElementById('nrfTabSpectrumContent');
+      const txContent = document.getElementById('nrfTabTxContent');
+
+      if (tabName === 'spectrum') {
+        if (btnSpec) btnSpec.classList.add('active');
+        if (btnTx) btnTx.classList.remove('active');
+        if (specContent) specContent.style.display = 'block';
+        if (txContent) txContent.style.display = 'none';
+        if (!nrfSpectrumLoopActive) toggleNrfSpectrumLoop();
+      } else {
+        if (btnTx) btnTx.classList.add('active');
+        if (btnSpec) btnSpec.classList.remove('active');
+        if (specContent) specContent.style.display = 'none';
+        if (txContent) txContent.style.display = 'block';
+        pauseNrfScanner();
+        pollTxStatus();
+      }
+    }
+
+    async function checkNrfStatus() {
+      try {
+        const res = await fetch('/api/nrf/status');
+        const data = await res.json();
+        
+        const chipEl = document.getElementById('nrfMetricChip');
+        const hubTag = document.getElementById('nrfHubStatus');
+        
+        if (data.connected) {
+          if (chipEl) {
+            chipEl.innerText = data.chipVariant;
+            chipEl.style.color = '#34d399';
+          }
+          if (hubTag) {
+            hubTag.innerHTML = '<span class="dot" style="background:#10b981"></span> Conectado';
+          }
+        } else {
+          if (chipEl) {
+            chipEl.innerText = 'No Detectado';
+            chipEl.style.color = '#f87171';
+          }
+          if (hubTag) {
+            hubTag.innerHTML = '<span class="dot" style="background:#ef4444"></span> No Conectado';
+          }
+        }
+
+        const carEl = document.getElementById('nrfMetricCarrier');
+        const carPowEl = document.getElementById('nrfMetricCarrierPower');
+        if (data.isCarrierActive) {
+          if (carEl) {
+            carEl.innerText = 'TRANSMITIENDO';
+            carEl.style.color = '#ef4444';
+          }
+          if (carPowEl) {
+            carPowEl.innerText = data.carrierFreqMhz + ' MHz (' + data.carrierElapsedSec + 's activo)';
+          }
+        } else {
+          if (carEl) {
+            carEl.innerText = 'EN REPOSO';
+            carEl.style.color = '#9ca3af';
+          }
+          if (carPowEl) {
+            carPowEl.innerText = '0 dBm / Sin emisión';
+          }
+        }
+      } catch (e) {
+        console.error('Error al consultar estado nRF:', e);
+      }
+    }
+
+    function updateNrfSweepButtonState() {
+      const btn = document.getElementById('btnNrfToggleSweep');
+      const txt = document.getElementById('txtNrfToggleSweep');
+      if (!btn || !txt) return;
+
+      if (nrfSpectrumLoopActive) {
+        btn.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+        txt.innerText = 'Pausar Barrido';
+      } else {
+        btn.style.background = 'linear-gradient(135deg, #ea580c, #f97316)';
+        txt.innerText = 'Iniciar Barrido Continuo';
+      }
+    }
+
+    function toggleNrfSpectrumLoop() {
+      nrfSpectrumLoopActive = !nrfSpectrumLoopActive;
+      updateNrfSweepButtonState();
+
+      if (nrfSpectrumLoopActive) {
+        runNrfSpectrumLoop();
+      } else {
+        if (nrfSweepTimeout) {
+          clearTimeout(nrfSweepTimeout);
+          nrfSweepTimeout = null;
+        }
+      }
+    }
+
+    async function runNrfSpectrumLoop() {
+      if (!nrfSpectrumLoopActive) return;
+      await fetchNrfSpectrumOnce();
+      if (nrfSpectrumLoopActive) {
+        nrfSweepTimeout = setTimeout(runNrfSpectrumLoop, 250);
+      }
+    }
+
+    async function fetchNrfSpectrumOnce() {
+      const samples = document.getElementById('nrfSweepSamples') ? document.getElementById('nrfSweepSamples').value : 30;
+      try {
+        const res = await fetch('/api/nrf/spectrum?samples=' + samples);
+        const data = await res.json();
+
+        if (data.connected && data.channels) {
+          currentNrfChannels = data.channels;
+          renderNrfSpectrumCanvas(data);
+
+          if (document.getElementById('nrfMetricPeak')) {
+            document.getElementById('nrfMetricPeak').innerText = 'Ch ' + data.peakChannel + ' (' + data.peakFreqMhz + ' MHz)';
+          }
+          if (document.getElementById('nrfMetricPeakInt')) {
+            document.getElementById('nrfMetricPeakInt').innerText = 'Intensidad: ' + data.peakIntensity + '%';
+          }
+          if (document.getElementById('nrfMetricTime')) {
+            document.getElementById('nrfMetricTime').innerText = data.durationMs + ' ms';
+          }
+
+          if (data.wifiInterference) {
+            updateBar('wifiBarVal1', 'wifiBarFill1', data.wifiInterference.ch1);
+            updateBar('wifiBarVal6', 'wifiBarFill6', data.wifiInterference.ch6);
+            updateBar('wifiBarVal11', 'wifiBarFill11', data.wifiInterference.ch11);
+          }
+
+          if (data.bleInterference) {
+            updateBar('bleBarVal37', 'bleBarFill37', data.bleInterference.ch37);
+            updateBar('bleBarVal38', 'bleBarFill38', data.bleInterference.ch38);
+            updateBar('bleBarVal39', 'bleBarFill39', data.bleInterference.ch39);
+          }
+        }
+      } catch (e) {
+        console.error('Error al obtener espectro nRF:', e);
+      }
+    }
+
+    function updateBar(valId, fillId, val) {
+      const valEl = document.getElementById(valId);
+      const fillEl = document.getElementById(fillId);
+      if (valEl) valEl.innerText = val + '%';
+      if (fillEl) fillEl.style.width = val + '%';
+    }
+
+    function renderNrfSpectrumCanvas(data) {
+      const canvas = document.getElementById('nrfCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = '#050811';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 100; p += 25) {
+        const y = h - (p / 100) * (h - 28) - 18;
+        ctx.beginPath();
+        ctx.moveTo(32, y);
+        ctx.lineTo(w - 10, y);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.font = '9px monospace';
+        ctx.fillText(p + '%', 4, y + 3);
+      }
+
+      const totalChannels = 126;
+      const chartLeft = 32;
+      const chartWidth = w - 42;
+      const chartHeight = h - 34;
+      const barWidth = chartWidth / totalChannels;
+
+      // Bandas Wi-Fi
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.12)';
+      ctx.fillRect(chartLeft + 7 * barWidth, 10, 10 * barWidth, chartHeight);
+      ctx.fillRect(chartLeft + 32 * barWidth, 10, 10 * barWidth, chartHeight);
+      ctx.fillRect(chartLeft + 57 * barWidth, 10, 10 * barWidth, chartHeight);
+
+      // Bandas BLE
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+      ctx.fillRect(chartLeft + 2 * barWidth, 10, barWidth * 2, chartHeight);
+      ctx.fillRect(chartLeft + 26 * barWidth, 10, barWidth * 2, chartHeight);
+      ctx.fillRect(chartLeft + 80 * barWidth, 10, barWidth * 2, chartHeight);
+
+      // Barras del espectro
+      const channels = data.channels || [];
+      for (let i = 0; i < totalChannels; i++) {
+        const pct = channels[i] || 0;
+        const barH = (pct / 100) * chartHeight;
+        const x = chartLeft + i * barWidth;
+        const y = h - 20 - barH;
+
+        let col = '#06b6d4';
+        if (pct > 65) col = '#ef4444';
+        else if (pct > 35) col = '#f59e0b';
+        else if (pct > 15) col = '#10b981';
+
+        ctx.fillStyle = col;
+        ctx.fillRect(x + 0.5, y, Math.max(1, barWidth - 1), barH);
+      }
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9px monospace';
+      ctx.fillText('2.40G', chartLeft, h - 6);
+      ctx.fillText('W1', chartLeft + 12 * barWidth - 8, h - 6);
+      ctx.fillText('W6', chartLeft + 37 * barWidth - 8, h - 6);
+      ctx.fillText('W11', chartLeft + 62 * barWidth - 8, h - 6);
+      ctx.fillText('B39', chartLeft + 80 * barWidth - 8, h - 6);
+      ctx.fillText('2.525G', w - 42, h - 6);
+    }
+
+    // Listener interactivo para canvas nRF
+    window.addEventListener('load', () => {
+      const nrfCanvasEl = document.getElementById('nrfCanvas');
+      if (nrfCanvasEl) {
+        nrfCanvasEl.addEventListener('mousemove', (e) => {
+          const rect = nrfCanvasEl.getBoundingClientRect();
+          const scaleX = nrfCanvasEl.width / rect.width;
+          const x = (e.clientX - rect.left) * scaleX;
+          const chartLeft = 32;
+          const chartWidth = nrfCanvasEl.width - 42;
+          const ch = Math.floor(((x - chartLeft) / chartWidth) * 126);
+
+          if (ch >= 0 && ch < 126) {
+            const freq = 2400 + ch;
+            const val = currentNrfChannels[ch] || 0;
+            let note = '';
+            if (ch >= 7 && ch <= 17) note = ' [Wi-Fi CH 1]';
+            else if (ch >= 32 && ch <= 42) note = ' [Wi-Fi CH 6]';
+            else if (ch >= 57 && ch <= 67) note = ' [Wi-Fi CH 11]';
+            else if (ch === 2) note = ' [BLE Adv CH 37]';
+            else if (ch === 26) note = ' [BLE Adv CH 38]';
+            else if (ch === 80) note = ' [BLE Adv CH 39]';
+
+            const infoEl = document.getElementById('nrfHoverInfo');
+            if (infoEl) {
+              infoEl.innerText = `Canal ${ch} (${freq} MHz): Intensidad ${val}%${note}`;
+            }
+          }
+        });
+      }
+    });
+
+    // ================= FUNCIONES DEL TRANSMISOR CUSTOM NRF24L01+ =================
+    function selectTxMode(modeInt) {
+      document.getElementById('txSelectedMode').value = modeInt;
+      for (let i = 0; i <= 3; i++) {
+        const card = document.getElementById('modeCard' + i);
+        if (card) {
+          if (i === modeInt) card.classList.add('selected');
+          else card.classList.remove('selected');
+        }
+      }
+
+      const hopEndGroup = document.getElementById('txHopEndGroup');
+      const hopIntGroup = document.getElementById('txHopIntervalGroup');
+      const ppsGroup = document.getElementById('txPpsGroup');
+      const esbGroup = document.getElementById('txEsbOptionsGroup');
+      const addrGroup = document.getElementById('txAddressGroup');
+      const payGroup = document.getElementById('txPayloadGroup');
+      const lblCh = document.getElementById('txLblChannel');
+
+      if (modeInt === 0) { // CW Portadora
+        if (hopEndGroup) hopEndGroup.style.display = 'none';
+        if (hopIntGroup) hopIntGroup.style.display = 'none';
+        if (ppsGroup) ppsGroup.style.display = 'none';
+        if (esbGroup) esbGroup.style.display = 'none';
+        if (addrGroup) addrGroup.style.display = 'none';
+        if (payGroup) payGroup.style.display = 'none';
+        if (lblCh) lblCh.innerText = 'Canal RF / Portadora Senoidal Pura:';
+      } else if (modeInt === 1) { // Ráfaga ESB Packets
+        if (hopEndGroup) hopEndGroup.style.display = 'none';
+        if (hopIntGroup) hopIntGroup.style.display = 'none';
+        if (ppsGroup) ppsGroup.style.display = 'block';
+        if (esbGroup) esbGroup.style.display = 'grid';
+        if (addrGroup) addrGroup.style.display = 'block';
+        if (payGroup) payGroup.style.display = 'block';
+        if (lblCh) lblCh.innerText = 'Canal RF de Transmisión ESB:';
+      } else if (modeInt === 2) { // FHSS Salto de Frecuencia
+        if (hopEndGroup) hopEndGroup.style.display = 'block';
+        if (hopIntGroup) hopIntGroup.style.display = 'block';
+        if (ppsGroup) ppsGroup.style.display = 'block';
+        if (esbGroup) esbGroup.style.display = 'grid';
+        if (addrGroup) addrGroup.style.display = 'block';
+        if (payGroup) payGroup.style.display = 'block';
+        if (lblCh) lblCh.innerText = 'Canal Inicial de Salto (Límite Inferior):';
+      } else if (modeInt === 3) { // Baliza BLE Beacon
+        if (hopEndGroup) hopEndGroup.style.display = 'none';
+        if (hopIntGroup) hopIntGroup.style.display = 'none';
+        if (ppsGroup) ppsGroup.style.display = 'block';
+        if (esbGroup) esbGroup.style.display = 'none';
+        if (addrGroup) addrGroup.style.display = 'none';
+        if (payGroup) payGroup.style.display = 'block';
+        if (lblCh) lblCh.innerText = 'Canal de Baliza (2=BLE37, 26=BLE38, 80=BLE39):';
+      }
+    }
+
+    function syncTxChannel(val) {
+      val = parseInt(val);
+      const freq = 2400 + val;
+      let label = `Canal ${val} (${freq} MHz)`;
+      if (val === 2) label += ' [BLE 37]';
+      else if (val === 26) label += ' [BLE 38]';
+      else if (val === 80) label += ' [BLE 39]';
+      else if (val >= 7 && val <= 17) label += ' [Wi-Fi 1]';
+      else if (val >= 32 && val <= 42) label += ' [Wi-Fi 6]';
+      else if (val >= 57 && val <= 67) label += ' [Wi-Fi 11]';
+      const el = document.getElementById('txChDisplay');
+      if (el) el.innerText = label;
+    }
+
+    function syncTxChannelEnd(val) {
+      val = parseInt(val);
+      const freq = 2400 + val;
+      const el = document.getElementById('txChEndDisplay');
+      if (el) el.innerText = `Canal ${val} (${freq} MHz)`;
+    }
+
+    function syncTxHopInterval(val) {
+      const el = document.getElementById('txHopIntDisplay');
+      if (el) el.innerText = `${val} ms`;
+    }
+
+    function syncTxPps(val) {
+      const el = document.getElementById('txPpsDisplay');
+      if (el) el.innerText = `${val} Paquetes / seg`;
+    }
+
+    function updatePayloadCount(val) {
+      const el = document.getElementById('txPayloadCount');
+      if (el) el.innerText = `${val.length}/32 bytes`;
+    }
+
+    function randomizeTxAddress() {
+      const hex = '0123456789ABCDEF';
+      let addr = '';
+      for (let i = 0; i < 10; i++) {
+        addr += hex[Math.floor(Math.random() * 16)];
+      }
+      const el = document.getElementById('txAddress');
+      if (el) el.value = addr;
+      showToast('Nueva dirección MAC RF generada: ' + addr);
+    }
+
+    function applyTxPreset(presetKey) {
+      if (presetKey === 'custom') return;
+
+      if (presetKey === 'cw_wifi') {
+        selectTxMode(0);
+        document.getElementById('txChannelSlider').value = 37;
+        syncTxChannel(37);
+        document.getElementById('txPowerLevel').value = 3;
+        document.getElementById('txAutoStop').value = 30;
+      } else if (presetKey === 'cw_ble37') {
+        selectTxMode(0);
+        document.getElementById('txChannelSlider').value = 2;
+        syncTxChannel(2);
+        document.getElementById('txPowerLevel').value = 3;
+        document.getElementById('txAutoStop').value = 30;
+      } else if (presetKey === 'esb_burst') {
+        selectTxMode(1);
+        document.getElementById('txChannelSlider').value = 37;
+        syncTxChannel(37);
+        document.getElementById('txPowerLevel').value = 3;
+        document.getElementById('txDataRate').value = 0; // 1M
+        document.getElementById('txPpsSlider').value = 100;
+        syncTxPps(100);
+        document.getElementById('txCrcLength').value = 2; // 16-bit
+        document.getElementById('txAutoAck').checked = false;
+        document.getElementById('txAutoStop').value = 30;
+        document.getElementById('txAddress').value = 'E7E7E7E7E7';
+        document.getElementById('txPayload').value = 'ESP32_NRF_BURST_TEST';
+        updatePayloadCount('ESP32_NRF_BURST_TEST');
+      } else if (presetKey === 'esb_longrange') {
+        selectTxMode(1);
+        document.getElementById('txChannelSlider').value = 80;
+        syncTxChannel(80);
+        document.getElementById('txPowerLevel').value = 3;
+        document.getElementById('txDataRate').value = 2; // 250K
+        document.getElementById('txPpsSlider').value = 20;
+        syncTxPps(20);
+        document.getElementById('txCrcLength').value = 2;
+        document.getElementById('txAutoAck').checked = false;
+        document.getElementById('txAutoStop').value = 60;
+        document.getElementById('txAddress').value = '1122334455';
+        document.getElementById('txPayload').value = 'NRF_LONG_RANGE_250K';
+        updatePayloadCount('NRF_LONG_RANGE_250K');
+      } else if (presetKey === 'hop_wifi') {
+        selectTxMode(2);
+        document.getElementById('txChannelSlider').value = 12;
+        syncTxChannel(12);
+        document.getElementById('txChannelEndSlider').value = 62;
+        syncTxChannelEnd(62);
+        document.getElementById('txHopIntervalSlider').value = 25;
+        syncTxHopInterval(25);
+        document.getElementById('txPowerLevel').value = 3;
+        document.getElementById('txDataRate').value = 0;
+        document.getElementById('txPpsSlider').value = 50;
+        syncTxPps(50);
+        document.getElementById('txAutoStop').value = 30;
+        document.getElementById('txPayload').value = 'WIFI_BAND_HOP_PING';
+        updatePayloadCount('WIFI_BAND_HOP_PING');
+      } else if (presetKey === 'hop_sweep') {
+        selectTxMode(2);
+        document.getElementById('txChannelSlider').value = 0;
+        syncTxChannel(0);
+        document.getElementById('txChannelEndSlider').value = 125;
+        syncTxChannelEnd(125);
+        document.getElementById('txHopIntervalSlider').value = 15;
+        syncTxHopInterval(15);
+        document.getElementById('txPowerLevel').value = 3;
+        document.getElementById('txDataRate').value = 1;
+        document.getElementById('txPpsSlider').value = 60;
+        syncTxPps(60);
+        document.getElementById('txAutoStop').value = 20;
+        document.getElementById('txPayload').value = 'FULL_BAND_SWEEP_24G';
+        updatePayloadCount('FULL_BAND_SWEEP_24G');
+      } else if (presetKey === 'ble_beacon') {
+        selectTxMode(3);
+        document.getElementById('txChannelSlider').value = 2;
+        syncTxChannel(2);
+        document.getElementById('txPowerLevel').value = 3;
+        document.getElementById('txDataRate').value = 0;
+        document.getElementById('txPpsSlider').value = 10;
+        syncTxPps(10);
+        document.getElementById('txAutoStop').value = 60;
+        document.getElementById('txPayload').value = 'ESP32-BEACON';
+        updatePayloadCount('ESP32-BEACON');
+      }
+      showToast('Perfil "' + presetKey + '" aplicado correctamente');
+    }
+
+    async function startCustomTransmitter() {
+      const mode = parseInt(document.getElementById('txSelectedMode').value);
+      const channel = parseInt(document.getElementById('txChannelSlider').value);
+      let channelEnd = parseInt(document.getElementById('txChannelEndSlider').value);
+      if (mode === 2 && channelEnd < channel) {
+        channelEnd = channel;
+        document.getElementById('txChannelEndSlider').value = channel;
+        syncTxChannelEnd(channel);
+      }
+      const hopIntervalMs = parseInt(document.getElementById('txHopIntervalSlider').value);
+      const powerLevel = parseInt(document.getElementById('txPowerLevel').value);
+      const dataRate = parseInt(document.getElementById('txDataRate').value);
+      const crcLength = parseInt(document.getElementById('txCrcLength').value);
+      const autoAck = document.getElementById('txAutoAck').checked;
+      const packetsPerSec = parseInt(document.getElementById('txPpsSlider').value);
+      const autoStopSec = parseInt(document.getElementById('txAutoStop').value);
+      let payload = document.getElementById('txPayload').value;
+      let address = document.getElementById('txAddress').value.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+      if (address.length < 10) address = address.padEnd(10, '0');
+
+      pauseNrfScanner();
+
+      const payloadBody = {
+        mode,
+        channel,
+        channelEnd,
+        hopIntervalMs,
+        powerLevel,
+        dataRate,
+        crcLength,
+        autoAck: autoAck ? 1 : 0,
+        packetsPerSec,
+        autoStopSec,
+        payload,
+        address
+      };
+
+      try {
+        const res = await fetch('/api/nrf/transmitter/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payloadBody)
+        });
+        const data = await res.json();
+        showToast('Emisión RF iniciada: ' + data.modeStr);
+        logTxEvent(`[TX] Transmisor activo en Modo ${data.modeStr} | Frecuencia: ${data.currentFreqMhz} MHz | Potencia: +${data.powerDbm} dBm`);
+        
+        if (!txTelemetryTimer) {
+          txTelemetryTimer = setInterval(pollTxStatus, 800);
+        }
+        pollTxStatus();
+      } catch (e) {
+        showToast('Error al iniciar transmisión RF');
+        logTxEvent('[ERR] Fallo de comunicación con ESP32 al iniciar TX');
+      }
+    }
+
+    async function stopCustomTransmitter() {
+      try {
+        const res = await fetch('/api/nrf/transmitter/stop', { method: 'POST' });
+        const data = await res.json();
+        showToast('Emisión RF detenida');
+        logTxEvent('[TX] Transmisión detenida por el operador. Radio en reposo.');
+        pollTxStatus();
+      } catch (e) {
+        showToast('Error al detener transmisión RF');
+      }
+    }
+
+    async function pollTxStatus() {
+      try {
+        const res = await fetch('/api/nrf/transmitter/status');
+        const data = await res.json();
+
+        const hudStatus = document.getElementById('txHudStatus');
+        const hudDot = document.getElementById('txHudDot');
+        const hudMode = document.getElementById('txHudMode');
+        const hudFreq = document.getElementById('txHudFreq');
+        const hudCh = document.getElementById('txHudChannel');
+        const hudPow = document.getElementById('txHudPower');
+        const hudRate = document.getElementById('txHudRate');
+        const hudPkts = document.getElementById('txHudPackets');
+        const hudTimer = document.getElementById('txHudTimer');
+        const barFill = document.getElementById('txTimerProgressBar');
+        const badge = document.getElementById('nrfTxLiveBadge');
+        const indicator = document.getElementById('txLiveIndicator');
+        const btnStart = document.getElementById('btnNrfStartTx');
+
+        if (data.active) {
+          if (hudStatus) {
+            hudStatus.innerText = 'TRANSMITIENDO';
+            hudStatus.style.color = '#ef4444';
+          }
+          if (hudDot) {
+            hudDot.style.background = '#ef4444';
+            hudDot.style.animation = 'pulse 1s infinite';
+          }
+          if (hudMode) hudMode.innerText = data.modeStr;
+          if (hudFreq) hudFreq.innerText = data.currentFreqMhz + ' MHz';
+          if (hudCh) hudCh.innerText = 'Canal ' + data.currentChannel + ' (' + data.elapsedSec + 's activo)';
+          if (hudPow) hudPow.innerText = '+' + data.powerDbm + ' dBm (100 mW)';
+          
+          let rateStr = (data.dataRate === 1) ? '2 Mbps' : (data.dataRate === 2) ? '250 Kbps' : '1 Mbps';
+          if (hudRate) hudRate.innerText = rateStr + ' • Tasa: ' + (data.ratePps ? data.ratePps.toFixed(1) : '0') + ' PPS';
+          if (hudPkts) hudPkts.innerText = (data.packetsSent || 0).toLocaleString() + ' pkts (' + (data.ratePps ? data.ratePps.toFixed(0) : '0') + ' PPS)';
+          
+          if (data.remainingSec > 0) {
+            if (hudTimer) hudTimer.innerText = 'Auto-Stop en ' + data.remainingSec + 's';
+            if (barFill) {
+              const total = data.elapsedSec + data.remainingSec;
+              const pct = Math.min(100, Math.round((data.elapsedSec / total) * 100));
+              barFill.style.width = pct + '%';
+            }
+          } else {
+            if (hudTimer) hudTimer.innerText = 'Sin límite de tiempo';
+            if (barFill) barFill.style.width = '100%';
+          }
+
+          if (badge) badge.style.display = 'inline-block';
+          if (indicator) indicator.style.display = 'flex';
+          if (btnStart) {
+            btnStart.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+            document.getElementById('txtNrfStartTx').innerText = 'Reiniciar Transmisión RF';
+          }
+        } else {
+          if (hudStatus) {
+            hudStatus.innerText = 'EN REPOSO';
+            hudStatus.style.color = '#9ca3af';
+          }
+          if (hudDot) {
+            hudDot.style.background = '#9ca3af';
+            hudDot.style.animation = 'none';
+          }
+          if (hudMode) hudMode.innerText = 'Sin transmisión activa';
+          if (hudTimer) hudTimer.innerText = 'Corte térmico: Inactivo';
+          if (barFill) barFill.style.width = '0%';
+          if (badge) badge.style.display = 'none';
+          if (indicator) indicator.style.display = 'none';
+          if (btnStart) {
+            btnStart.style.background = 'linear-gradient(135deg, #ea580c, #f97316)';
+            document.getElementById('txtNrfStartTx').innerText = 'Iniciar Emisión RF Custom';
+          }
+        }
+
+        checkNrfStatus();
+      } catch (e) {
+        // Silencio en poll
+      }
+    }
+
+    function logTxEvent(msg) {
+      const log = document.getElementById('txConsoleLog');
+      if (log) {
+        const d = new Date();
+        const time = d.toTimeString().split(' ')[0] + '.' + String(d.getMilliseconds()).padStart(3, '0');
+        log.innerHTML = `<div>[${time}] ${msg}</div>` + log.innerHTML;
+      }
+    }
+
+    function clearTxConsole() {
+      const log = document.getElementById('txConsoleLog');
+      if (log) log.innerHTML = '<div>[SYS] Consola de telemetría limpia.</div>';
+    }
+
+    async function startNrfCarrier() {
+      const channel = document.getElementById('nrfCarrierChannel') ? document.getElementById('nrfCarrierChannel').value : 37;
+      const power = document.getElementById('nrfCarrierPower') ? document.getElementById('nrfCarrierPower').value : 3;
+      
+      try {
+        const res = await fetch('/api/nrf/carrier/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ channel: parseInt(channel), power: parseInt(power) })
+        });
+        const data = await res.json();
+        showToast('Portadora RF activa en canal ' + channel);
+        logNrfEvent(`Portadora continua iniciada en Canal ${channel} (${2400 + parseInt(channel)} MHz) | Potencia Nivel ${power}`);
+        checkNrfStatus();
+      } catch (e) {
+        showToast('Error al iniciar portadora');
+      }
+    }
+
+    async function stopNrfCarrier() {
+      try {
+        const res = await fetch('/api/nrf/carrier/stop', { method: 'POST' });
+        const data = await res.json();
+        showToast('Portadora RF detenida');
+        logNrfEvent('Portadora continua detenida. Radio en reposo.');
+        checkNrfStatus();
+      } catch (e) {
+        showToast('Error al detener portadora');
+      }
+    }
+
+    function logNrfEvent(msg) {
+      const log = document.getElementById('nrfConsoleLog');
+      if (log) {
+        const d = new Date();
+        const time = d.toTimeString().split(' ')[0];
+        log.innerHTML = `<div>[${time}] ${msg}</div>` + log.innerHTML;
+      }
+    }
   </script>
 </body>
 </html>
